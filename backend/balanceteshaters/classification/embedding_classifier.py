@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 import joblib
 from huggingface_hub import hf_hub_download
@@ -25,6 +26,9 @@ class EmbeddingClassifier:
             repo_id, threshold,
         )
         clf_path = hf_hub_download(repo_id=repo_id, filename="harassment_arctic_mlp.joblib")
+        # Hugging Face cache paths contain the resolved repository commit.
+        revision = Path(clf_path).parent.name
+        self.model_id = f"{repo_id}@{revision}/harassment_arctic_mlp.joblib"
         self.clf = joblib.load(clf_path)
         self.encoder = SentenceTransformer("Snowflake/snowflake-arctic-embed-l-v2.0")
         self.encoder.max_seq_length = 512

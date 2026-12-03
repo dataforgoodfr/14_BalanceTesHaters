@@ -22,55 +22,52 @@ classDiagram
     }
 
     class ClassificationJob {
+        social_network?: str
+        post_id?: str
         title?: str
         text_content?: str
-        comments: dict[str, Comment]
+        comments: list[Comment]
     }
     Author "1" <-- "0..n" ClassificationJob : author
 
     class Comment {
-        id: UUID
+        id: str
+        comment_id?: str
+        comment_url?: str
         text_content: str
-        replies: dict[str, Comment]
+        replies: list[Comment]
     }
     Author "1" <-- "0..n" Comment : author
     Comment "1" -- "0..n" Comment : replies
 ```
 
+Les champs `social_network` et `post_id` sont optionnels et acceptent
+`null`. `social_network` accepte uniquement `youtube` ou `instagram`.
+Chaque commentaire, y compris les réponses imbriquées, accepte les champs
+optionnels `comment_id` et `comment_url`.
+
+`id` reste l'identifiant de capture du commentaire, utilisé comme clé des
+résultats. `comment_id` est l'identifiant fourni par la plateforme.
+Les anciens clients peuvent omettre tous ces nouveaux champs.
+
 Exemple:
 
-```
+```json
 {
-    "text_content": "⚡️⚡️⚡️LA @barbarabutch ⚡️⚡️⚡️au @petitpalais_musee (!) pour @carambaculturelive ❤️🌈 \"chez Barbara\" le 28 novembre au Petit Palais en partenariat avec @hbomaxfr Merci @viemorgane 🥰🐼 MUA @julieau_makeup.n.paintStylism @appellemoisarah Hair @yann.fontaine.coiffure",
-    "author": {
-        "name": "lynnnsk",
-        "account_href": "https://www.instagram.com/lynnnsk/"
-    },
-    "comments": {
-        "0698ce2e-2716-7d7e-8000-5f7481c5d55a": {
-            "text_content": "😍💓",
-            "author": {
-                "name": "julieau_makeup.n.paint",
-                "account_href": "https://www.instagram.com/julieau_makeup.n.paint/"
-            }
-        },
-        "0698ce2e-2716-7e37-8000-a9362feb377d": {
-            "text_content": "Super vidéo",
-            "author": {
-                "name": "gros.lourd",
-                "account_href": "https://www.instagram.com/gros.lourd/"
-            },
-            "replies": {
-                "0698ce2e-2716-7e69-8000-f012d86bb1b4": {
-                    "text_content": "Ouai, génial !!",
-                    "author": {
-                        "name": "petit.lapin",
-                        "account_href": "https://www.instagram.com/petit.lapin/"
-                    }
-                }
-            }
-        }
+  "social_network": "youtube",
+  "post_id": "video-id",
+  "title": "Titre",
+  "author": {"name": "Auteur", "account_href": "https://www.youtube.com/@auteur"},
+  "comments": [
+    {
+      "id": "0698ce2e-2716-7d7e-8000-5f7481c5d55a",
+      "comment_id": "platform-comment-id",
+      "comment_url": "https://www.youtube.com/watch?v=video-id&lc=platform-comment-id",
+      "text_content": "Commentaire",
+      "author": {"name": "Lecteur", "account_href": "https://www.youtube.com/@lecteur"},
+      "replies": []
     }
+  ]
 }
 ```
 
@@ -114,6 +111,7 @@ classDiagram
         classification: list[str]
         hate_score: float
         classified_at: datetime
+        inf_model?: str
     }
     Author "1" <-- "0..n" Comment : author
     Comment "1" -- "0..n" Comment : replies
@@ -136,7 +134,7 @@ Exemple:
             "classification": ["Catégorie 1"],
             "hate_score": 0.9321,
             "classified_at": "2026-02-11T19:54:10.920Z"
-        }
+        },
         "0698ce2e-2716-7e37-8000-a9362feb377d": {
             "classification": ["Catégorie 2", "Catégorie 3"],
             "hate_score": 0.8473,
@@ -151,3 +149,8 @@ Exemple:
     }
 }
 ```
+
+Le champ de résultat `inf_model` identifie le dépôt et la révision résolue de
+l'artefact de classification au moment de l'inférence. Il vaut `null` pour
+les anciens résultats sans provenance. Les résultats restent indexés par
+l'identifiant de capture, jamais par l'identifiant plateforme.

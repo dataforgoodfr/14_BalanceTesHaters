@@ -51,6 +51,7 @@ class ClassificationTask:
             result = {
                 comment_id: {
                     "classification": categories,
+                    "inf_model": self.classifier.model_id,
                     "hate_score": round(score, 4),
                     "classified_at": datetime.datetime.now(datetime.timezone.utc)
                     .isoformat()

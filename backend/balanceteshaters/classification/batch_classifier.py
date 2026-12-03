@@ -34,6 +34,10 @@ class BatchClassifier:
         ] = asyncio.Queue()
         self._task: asyncio.Task | None = None
 
+    @property
+    def model_id(self) -> str:
+        return self.classifier.model_id
+
     async def start(self) -> None:
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._batch_loop())
