@@ -49,6 +49,8 @@ async def post_classification_job(
             JobStatus.SUBMITTED,
             job.author.model_dump(),
             job.model_dump()["comments"],
+            social_network=job.social_network,
+            post_id=job.post_id,
         )
         await session.commit()
         background_tasks.add_task(
