@@ -13,6 +13,8 @@ export function mapPostToClassificationRequest(
   post: PostSnapshot,
 ): ClassificationRequest {
   return {
+    social_network: post.socialNetwork,
+    post_id: post.postId,
     title: post.title,
     text_content: post.textContent,
     author: adaptAuthorForApi(post.author),
@@ -23,6 +25,8 @@ export function mapPostToClassificationRequest(
 function mapCommentForApi(comment: CommentSnapshot): ClassificationComment {
   return {
     id: comment.id,
+    comment_id: comment.commentId,
+    comment_url: comment.url,
     text_content: comment.textContent,
     author: adaptAuthorForApi(comment.author),
     replies: comment.replies.map(mapCommentForApi),
