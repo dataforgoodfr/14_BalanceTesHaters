@@ -24,6 +24,8 @@ class EmbeddingClassifier:
             "Loading embedding classifier from HuggingFace repo %s (threshold=%.2f)",
             repo_id, threshold,
         )
+        # Bump this version whenever the classifier or encoder changes.
+        self.model_id = "embed+classify-v1"
         clf_path = hf_hub_download(repo_id=repo_id, filename="harassment_arctic_mlp.joblib")
         self.clf = joblib.load(clf_path)
         self.encoder = SentenceTransformer("Snowflake/snowflake-arctic-embed-l-v2.0")
