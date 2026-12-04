@@ -1,9 +1,12 @@
 import z from "zod";
+import type { SocialNetworkName } from "@/shared/model/SocialNetworkName";
 import { apiBaseUrl } from "./baseUrl";
 import { ClassificationApiError } from "./ClassificationApiError";
 import { apiToken } from "./apiToken";
 
 export type ClassificationRequest = {
+  social_network?: SocialNetworkName;
+  post_id?: string;
   title?: string;
   text_content?: string;
   author: ClassificationAuthor;
@@ -12,6 +15,8 @@ export type ClassificationRequest = {
 
 export type ClassificationComment = {
   id: string;
+  comment_id?: string;
+  comment_url?: string;
   text_content: string;
   author: ClassificationAuthor;
   replies: ClassificationComment[];
