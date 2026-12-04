@@ -31,6 +31,8 @@ class ClassificationJob(Base):
     submitted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
+    social_network: Mapped[str | None] = mapped_column(nullable=True)
+    post_id: Mapped[str | None] = mapped_column(nullable=True)
     title: Mapped[str] = mapped_column(nullable=True)
     text_content: Mapped[str] = mapped_column(nullable=True)
     author: Mapped[dict] = mapped_column(JSONB, nullable=False)

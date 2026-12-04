@@ -14,9 +14,13 @@ def create_job(
     status: JobStatus,
     author: dict | None,
     comments: list | None,
+    social_network: str | None = None,
+    post_id: str | None = None,
 ):
     job = ClassificationJob(
         submitted_at=submitted_at,
+        social_network=social_network,
+        post_id=post_id,
         title=title,
         text_content=text_content,
         author=author,
