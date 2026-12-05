@@ -32,6 +32,8 @@ export BTH_PUBLIC_API_TOKEN=local-development-public-token
 
 Ces valeurs sont réservées au développement local. `BTH_PUBLIC_API_TOKEN` protège les routes utilisées par l'extension et `BTH_PRIVATE_API_TOKEN` les routes d'administration.
 
+En production sur Clever Cloud, le backend utilise automatiquement `POSTGRESQL_ADDON_URI`, fournie par l'addon PostgreSQL. Il n'est pas nécessaire de définir `BTH_PG_DSN` dans l'application.
+
 ## Création de la base de données
 
 ### Lancer la base de données seule localement
