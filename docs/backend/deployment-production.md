@@ -34,6 +34,8 @@ Clever Cloud construit ensuite l'image avec `./docker/backend/Dockerfile` :
 
 Les variables d'environnement sont gérées dans la Console Clever Cloud ou avec `clever env`. 
 
+Le backend lit directement la variable `POSTGRESQL_ADDON_URI` fournie par l'addon PostgreSQL et la convertit au format `postgresql+asyncpg://`. Ne pas recopier cette valeur dans `BTH_PG_DSN`, afin d'éviter qu'un changement de l'addon laisse un DSN obsolète.
+
 ### Configuration capture des metrics prometheus
 Clever Cloud collecte l'endpoint Prometheus `/metrics`exposé par FastAPI et rend les séries disponibles dans ses outils d'observabilité.
 
