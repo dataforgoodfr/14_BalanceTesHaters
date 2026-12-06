@@ -14,8 +14,10 @@ from balanceteshaters.model.repositories import (
 )
 from balanceteshaters.routers.classification_model import (
     ClassificationJob,
+    ClassificationJobExport,
     ClassificationJobResult,
 )
+from balanceteshaters.services.classification_export import build_job_export
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 
@@ -43,7 +45,7 @@ async def post_classification_job(
     async with db.get_session() as session, session.begin():
         classification_job = classification_job_repository.create_job(
             session,
-            datetime.datetime.now(datetime.timezone.utc),
+            datetime.datetime.now(datetime.UTC),
             job.title,
             job.text_content,
             JobStatus.SUBMITTED,
@@ -123,3 +125,20 @@ async def get_classification_job_comments(
         if not classification_job:
             raise HTTPException(404, {"error": "Classification job not found"})
         return classification_job.comments
+
+
+@router.get("/{job_id}/export", response_model=ClassificationJobExport)
+@inject
+async def export_classification_job(
+    job_id: UUID,
+    db: Annotated[Database, Depends(Provide[Container.database])],
+    settings: Annotated[Settings, Depends(Provide[Container.settings])],
+    x_token: Annotated[str | None, Header()] = None,
+):
+    if not x_token or x_token != settings.private_api_token:
+        raise HTTPException(401, {"error": "Unauthorized"})
+    async with db.get_session() as session, session.begin():
+        job = await classification_job_repository.find_by_id(session, job_id)
+        if not job:
+            raise HTTPException(404, {"error": "Classification job not found"})
+        return build_job_export(job)
