@@ -103,6 +103,8 @@ describe("InstagramLoadedCommentScraper", () => {
   it.each([
     ["Ce reel compte 2\u202f999 commentaires sur Facebook.", 2999],
     ["Ce reel compte 1 commentaire sur Facebook.", 1],
+    ["This reel has 5 comments from Facebook.", 5],
+    ["This reel has 1 comment from Facebook.", 1],
     ["0 commentaires sur Facebook", 0],
     ["1 commentaire sur Facebook", 1],
     ["5\u00a0commentaires sur Facebook", 5],
