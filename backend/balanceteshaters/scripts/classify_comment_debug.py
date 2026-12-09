@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from typesafe_sdk import TypeSafeClient
 
 from balanceteshaters.scripts.classify_comments_cyberbullying import (
+    CyberbullyingClassificationInput,
     CyberbullyingScores,
     classify_comment,
 )
@@ -48,7 +49,8 @@ def main(comment: str):
     print("========================================")
     print("Results:")
 
-    scores = classify_comment(client, comment)
+    classification_input = CyberbullyingClassificationInput(comment=comment)
+    scores = classify_comment(client, classification_input)
     print(format_scores(scores))
 
 

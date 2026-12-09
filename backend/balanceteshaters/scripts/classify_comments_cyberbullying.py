@@ -9,6 +9,8 @@ from tqdm import tqdm
 from dotenv import load_dotenv
 from typesafe_sdk import TypeSafeClient, Noul
 
+from balanceteshaters.services.nocodb import NocoDBService
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -19,6 +21,48 @@ logger = logging.getLogger(__name__)
 PROMPT = """You are part of a cyberbullying classification system. You will receive a comment from social media (typically Youtube or Instagram) and score various properties which relate to cyberbullying.
 
 Most comments are in expressed in french. Pay attention to the use of emojis (e.g. 💩 is considered insulting) and sarcasm."""
+
+
+@dataclass
+class CyberbullyingClassificationInput:
+    comment: str | None
+
+
+@dataclass
+class NocoDBRow:
+    """
+    Fields from NocoDB
+
+    comment_snapshot_id
+    author_name
+    comment
+    lbl_legally_actionable
+    lbl_potential_harassment
+    lbl_comment
+    social_network
+    comment_id
+    author_href
+    post_title
+    post_text
+    post_id
+    post_author_href
+    post_author_name
+    parent_comment_id
+    previous_sibling_comment_id
+    parent_chain_content
+    inf_hate_score
+    inf_date
+    inf_model
+    """
+    ...
+
+    @staticmethod
+    def from_nocodb(row_id: int, nocodb_service: NocoDBService):
+        pass
+
+
+    def to_classification_input(self) -> CyberbullyingClassificationInput:
+        pass
 
 
 @dataclass
@@ -51,8 +95,10 @@ class CyberbullyingScores:
         return max(valid) if valid else None
 
 
-def classify_comment(client: TypeSafeClient, comment: str | None) -> CyberbullyingScores | None:
+def classify_comment(client: TypeSafeClient, classification_input: CyberbullyingClassificationInput) -> CyberbullyingScores | None:
     """Classify a single comment across multiple dimensions."""
+
+    comment = classification_input.comment
 
     if not comment:
         logger.warning("No comment to classify")
@@ -111,6 +157,10 @@ def read_comments_from_csv(filepath: Path) -> pd.DataFrame:
     return df
 
 
+def read_comments_from_nocodb() -> pd.DataFrame:
+    ...
+
+
 def classify_batch(df: pd.DataFrame, client: TypeSafeClient) -> pd.Series:
     """Classify all comments in a DataFrame, logging progress."""
     predictions = []
@@ -121,7 +171,8 @@ def classify_batch(df: pd.DataFrame, client: TypeSafeClient) -> pd.Series:
         if not comment or pd.isna(comment):
             prediction = None
         else:
-            prediction = classify_comment(client, comment)
+            classification_input = CyberbullyingClassificationInput(comment=comment)
+            prediction = classify_comment(client, classification_input)
         predictions.append(prediction)
         avg = prediction.average if prediction else None
         logger.info(
