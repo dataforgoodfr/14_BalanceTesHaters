@@ -20,6 +20,7 @@ class NocoDBService:
     def get_records(
         self,
         table_id: str,
+        view_id: str | None = None,
         limit: int | None = None,
         offset: int | None = None,
         where_str: str | None = None,
@@ -28,6 +29,8 @@ class NocoDBService:
         url = f"{self.nocodb_url}/api/v3/data/{self.base_id}/{table_id}/records"
         headers = {"accept": "application/json", "xc-token": self.token}
         params = {}
+        if view_id is not None:
+            params["viewId"] = view_id
         if limit is not None:
             params["limit"] = limit
         if offset is not None:
