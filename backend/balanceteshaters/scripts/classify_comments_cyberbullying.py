@@ -21,12 +21,22 @@ logger = logging.getLogger(__name__)
 
 PROMPT = """You are part of a cyberbullying classification system. You will receive a comment from social media (typically Youtube or Instagram) and score various properties which relate to cyberbullying.
 
-Most comments are in expressed in french. Pay attention to the use of emojis (e.g. 💩 is considered insulting) and sarcasm."""
+Most comments are in expressed in french. Pay attention to the use of emojis (e.g. 💩 is considered insulting) and sarcasm.
+
+You may also receive additional context:
+- author_name: the username of the comment's author
+- post_author_name: the username of the person who made the post which received the comment
+- post_text: the description associated to the post
+- parent_chain_content: if this comment is part of a thread, you'll find the content of this thread up to the current comment here"""
 
 
 @dataclass
 class CyberbullyingClassificationInput:
+    author_name: str | None
     comment: str | None
+    post_author_name: str | None
+    post_text: str | None
+    parent_chain_content: str | None
 
 
 @dataclass
@@ -70,7 +80,14 @@ def classify_comment(client: TypeSafeClient, classification_input: Cyberbullying
 
     try:
         response = client.system_one(
-            state={"instructions": PROMPT, "comment": comment.strip()},
+            state={
+                "instructions": PROMPT,
+                "author_name": classification_input.author_name,
+                "comment": comment.strip(),
+                "post_author_name": classification_input.post_author_name,
+                "post_text": classification_input.post_text,
+                "parent_chain_content": classification_input.parent_chain_content,
+            },
             questions={
                 "is_insulting": Noul(
                     instructions="Is this comment insulting a person or a community?"
@@ -128,12 +145,22 @@ def classify_batch(df: pd.DataFrame, client: TypeSafeClient) -> pd.Series:
     predictions = []
 
     for i, row in tqdm(df.iterrows()):
+        author_name = row["author_name"]
         comment = row["comment"]
+        post_author_name = row["post_author_name"]
+        post_text = row["post_text"]
+        parent_chain_content = row["parent_chain_content"]
 
         if not comment or pd.isna(comment):
             prediction = None
         else:
-            classification_input = CyberbullyingClassificationInput(comment=comment)
+            classification_input = CyberbullyingClassificationInput(
+                author_name=author_name,
+                comment=comment,
+                post_author_name=post_author_name,
+                post_text=post_text,
+                parent_chain_content=parent_chain_content,
+            )
             prediction = classify_comment(client, classification_input)
         predictions.append(prediction)
         avg = prediction.average if prediction else None
