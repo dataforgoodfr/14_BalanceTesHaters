@@ -1,5 +1,6 @@
 import argparse
 import logging
+import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,43 +27,6 @@ Most comments are in expressed in french. Pay attention to the use of emojis (e.
 @dataclass
 class CyberbullyingClassificationInput:
     comment: str | None
-
-
-@dataclass
-class NocoDBRow:
-    """
-    Fields from NocoDB
-
-    comment_snapshot_id
-    author_name
-    comment
-    lbl_legally_actionable
-    lbl_potential_harassment
-    lbl_comment
-    social_network
-    comment_id
-    author_href
-    post_title
-    post_text
-    post_id
-    post_author_href
-    post_author_name
-    parent_comment_id
-    previous_sibling_comment_id
-    parent_chain_content
-    inf_hate_score
-    inf_date
-    inf_model
-    """
-    ...
-
-    @staticmethod
-    def from_nocodb(row_id: int, nocodb_service: NocoDBService):
-        pass
-
-
-    def to_classification_input(self) -> CyberbullyingClassificationInput:
-        pass
 
 
 @dataclass
@@ -143,22 +107,20 @@ def classify_comment(client: TypeSafeClient, classification_input: Cyberbullying
     )
 
 
-def read_comments_from_csv(filepath: Path) -> pd.DataFrame:
-    """Read comments from a CSV file, returning only rows with valid 'Texte' values."""
-    
-    logger.info(f"Reading CSV file from '{filepath}'")
-    df = pd.read_csv(filepath, encoding="utf-8")
+def read_comments_from_nocodb(table_id:str, view_id: str, service: NocoDBService, limit: int | None = None) -> pd.DataFrame:
+    """Fetch all comments from a NocoDB view, returning a DataFrame with a 'comment' column."""
+    logger.info(f"Fetching comments from NocoDB view '{table_id}.{view_id}'")
+    records = service.get_records(table_id=table_id, view_id=view_id, fields=None, limit=limit)
+    rows = [record.get("fields", {}) for record in records.get("records", [])]
+    df = pd.DataFrame(rows)
 
-    if "Texte" not in df.columns:
-        logger.error(f"Column 'Texte' not found in {filepath}")
+    if "comment" not in df.columns:
+        logger.error("'comment' column not found in NocoDB view")
         sys.exit(1)
 
-    df["Texte"] = df["Texte"].astype(str)
+    df["comment"] = df["comment"].astype(str)
+    logger.info(f"Fetched {len(df)} comments from NocoDB")
     return df
-
-
-def read_comments_from_nocodb() -> pd.DataFrame:
-    ...
 
 
 def classify_batch(df: pd.DataFrame, client: TypeSafeClient) -> pd.Series:
@@ -166,7 +128,7 @@ def classify_batch(df: pd.DataFrame, client: TypeSafeClient) -> pd.Series:
     predictions = []
 
     for i, row in tqdm(df.iterrows()):
-        comment = row["Texte"]
+        comment = row["comment"]
 
         if not comment or pd.isna(comment):
             prediction = None
@@ -207,16 +169,22 @@ if __name__ == "__main__":
     load_dotenv()
 
     parser = argparse.ArgumentParser(
-        description="Classify Instagram comments as cyberbullying or not using Jev"
+        description="Classify comments as cyberbullying or not using Jev"
     )
     parser.add_argument(
-        "csv_path",
-        type=Path,
-        help="Path to a CSV file with comments",
+        "--nocodb-table-id",
+        type=str,
+        help="NocoDB table ID"
+    )
+    parser.add_argument(
+        "--nocodb-view-id",
+        type=str,
+        help="NocoDB view ID",
     )
     parser.add_argument(
         "--output",
         type=Path,
+        required=True,
         help="Output CSV path",
     )
     parser.add_argument(
@@ -229,10 +197,27 @@ if __name__ == "__main__":
 
     client = TypeSafeClient()
 
-    df = read_comments_from_csv(args.csv_path)
-    if args.limit:
-        df = df.head(args.limit)
-        logger.info(f"Limited to {args.limit} comments")
+    # Validate NocoDB env vars if using NocoDB
+    if args.nocodb_view_id:
+        nocodb_url = os.environ.get("NOCODB_BASE_URL")
+        nocodb_token = os.environ.get("NOCODB_TOKEN")
+        nocodb_base_id = os.environ.get("NOCODB_BASE_ID")
+
+        for var_name, var_value in [
+            ("NOCODB_BASE_URL", nocodb_url),
+            ("NOCODB_TOKEN", nocodb_token),
+            ("NOCODB_BASE_ID", nocodb_base_id),
+        ]:
+            if not var_value:
+                logger.error(f"Environment variable '{var_name}' is not set")
+                sys.exit(1)
+
+    service = NocoDBService(
+        nocodb_url=nocodb_url,
+        token=nocodb_token,
+        base_id=nocodb_base_id,
+    )
+    df = read_comments_from_nocodb(args.nocodb_table_id, args.nocodb_view_id, service, limit=args.limit)
 
     predictions = classify_batch(df, client)
 
