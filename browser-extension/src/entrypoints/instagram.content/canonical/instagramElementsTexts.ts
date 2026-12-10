@@ -15,6 +15,6 @@ export const FB_COMMENTS_TEXT_REGEX =
   /^(?:(?:Ce reel compte|This reel has)\s+)?(?<count>[0-9][0-9,.\s]*(?:[KM])?)\s+(?:commentaires? sur Facebook|comments? (?:from|on) Facebook)\.?$/i;
 
 export const COMMENTS_SORT_BUTTON_TEXT_REGEX =
-  /^(Pour vous|For you|Les plus pertinents|Most relevant|Les plus récents|Most recent)$/;
+  /^(Pour vous|For you|Les plus pertinents|Most relevant|Les plus récents|Plus récent|Most recent)$/;
 export const MOST_RECENT_COMMENTS_TEXT_REGEX =
-  /^(Les plus récents|Most recent)$/;
+  /^(Les plus récents|Plus récent|Most recent)$/;
