@@ -12,6 +12,7 @@ describe("InstagramCommentSorter", () => {
 
   it.each([
     ["Pour vous", "Les plus récents"],
+    ["Pour vous", "Plus récent"],
     ["For you", "Most recent"],
   ])(
     "selects most recent from %s and waits for comment content to refresh even when rows are reused",
@@ -62,16 +63,28 @@ describe("InstagramCommentSorter", () => {
     },
   );
 
-  it("leaves already selected most-recent sorting unchanged", async () => {
-    document.body.innerHTML =
-      '<main><hr/><div><div role="button" aria-haspopup="menu">Most recent</div></div></main>';
-    const click = vi.fn();
-    document.querySelector("[aria-haspopup]")!.addEventListener("click", click);
-    await new InstagramCommentSorter(
-      new ScrapingSupport(new AbortController().signal),
-    ).sortByMostRecent();
-    expect(click).not.toHaveBeenCalled();
-  });
+  it.each(["Most recent", "Les plus récents", "Plus récent"])(
+    "recognizes already selected %s sorting immediately",
+    async (label) => {
+      document.body.innerHTML = `<main><hr/><div><div role="button" aria-haspopup="menu">${label}</div></div></main>`;
+      const click = vi.fn();
+      document
+        .querySelector("[aria-haspopup]")!
+        .addEventListener("click", click);
+      let finished = false;
+      const pending = new InstagramCommentSorter(
+        new ScrapingSupport(new AbortController().signal),
+      )
+        .sortByMostRecent()
+        .then(() => {
+          finished = true;
+        });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(finished).toBe(true);
+      await pending;
+      expect(click).not.toHaveBeenCalled();
+    },
+  );
 
   it("continues without changing unrelated menus when the comment sort control is absent", async () => {
     document.body.innerHTML =
